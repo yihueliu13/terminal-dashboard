@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mac Terminal 指令大全</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      height: 100vh;
+      background: #010409;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #e6edf3;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 220px;
+      background: #0d1117;
+      border-right: 1px solid #21262d;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.25s ease;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    #sidebar.collapsed { width: 60px; }
+
+    #sidebar-header {
+      padding: 20px 16px 16px;
+      border-bottom: 1px solid #21262d;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    #sidebar.collapsed #sidebar-header { justify-content: center; }
+
+    #logo-text { transition: opacity 0.2s; }
+    #sidebar.collapsed #logo-text { display: none; }
+
+    .logo-title {
+      font-size: 13px; font-weight: 700; color: #7ee787;
+      font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em;
+    }
+    .logo-sub { font-size: 10px; color: #484f58; margin-top: 1px; }
+
+    #toggle-btn {
+      background: none; border: none; color: #484f58; cursor: pointer;
+      font-size: 16px; padding: 2px; display: flex; align-items: center;
+      flex-shrink: 0;
+    }
+
+    #nav { flex: 1; padding: 10px 8px; overflow-y: auto; }
+    #nav::-webkit-scrollbar { width: 4px; }
+    #nav::-webkit-scrollbar-track { background: transparent; }
+    #nav::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; justify-content: flex-start;
+      background: transparent; border: 1px solid transparent; border-radius: 8px;
+      cursor: pointer; margin-bottom: 3px; transition: all 0.15s; text-align: left;
+      color: #8b949e; font-size: 13px;
+    }
+    #sidebar.collapsed .nav-btn { padding: 9px; justify-content: center; }
+    #sidebar.collapsed .nav-label { display: none; }
+    #sidebar.collapsed .nav-dot { display: none; }
+
+    .nav-btn:hover { background: #161b22; border-color: #30363d; }
+    .nav-btn.active { font-weight: 600; }
+
+    .nav-icon { font-size: 16px; flex-shrink: 0; }
+    .nav-label { white-space: nowrap; flex: 1; }
+    .nav-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      margin-left: auto; flex-shrink: 0; display: none;
+    }
+    .nav-btn.active .nav-dot { display: block; }
+
+    #sidebar-footer {
+      padding: 12px 16px; border-top: 1px solid #21262d;
+      font-size: 10px; color: #484f58; font-family: 'JetBrains Mono', monospace;
+    }
+    #sidebar.collapsed #sidebar-footer { display: none; }
+    .footer-ready { color: #7ee787; }
+
+    /* ── Main ── */
+    #main {
+      flex: 1; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    #topbar {
+      height: 48px; background: #0d1117; border-bottom: 1px solid #21262d;
+      display: flex; align-items: center; padding: 0 24px; gap: 8px; flex-shrink: 0;
+    }
+    .traffic-lights { display: flex; gap: 6px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+
+    #topbar-title {
+      flex: 1; text-align: center; font-size: 12px;
+      color: #484f58; font-family: 'JetBrains Mono', monospace;
+    }
+    #topbar-badge {
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      padding: 3px 10px; border-radius: 4px; border-width: 1px; border-style: solid;
+    }
+
+    /* ── Content Panel ── */
+    #content-area { flex: 1; overflow: hidden; }
+
+    .content-panel {
+      padding: 32px 40px; height: 100%; overflow-y: auto;
+      display: none;
+    }
+    .content-panel.active { display: block; }
+    .content-panel::-webkit-scrollbar { width: 6px; }
+    .content-panel::-webkit-scrollbar-track { background: transparent; }
+    .content-panel::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+
+    .panel-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+    }
+    .panel-title {
+      font-size: 22px; font-weight: 700; color: #e6edf3;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .panel-badge {
+      border-radius: 4px; font-size: 10px; font-weight: 700;
+      padding: 3px 8px; letter-spacing: 0.1em; font-family: monospace;
+      border-width: 1px; border-style: solid;
+    }
+
+    /* Table */
+    .table-wrap { border: 1px solid #30363d; border-radius: 10px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: #161b22; }
+    th {
+      padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 600;
+      color: #8b949e; letter-spacing: 0.08em; text-transform: uppercase;
+      border-bottom: 1px solid #30363d;
+    }
+    tbody tr { background: #0d1117; transition: background 0.15s; }
+    tbody tr:hover { background: #161b22; }
+    td {
+      padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #21262d;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    td code { font-family: 'JetBrains Mono', monospace; }
+
+    .warning-box {
+      margin-top: 16px; background: #ff000015; border: 1px solid #f8514944;
+      border-radius: 8px; padding: 12px 16px; color: #f85149; font-size: 13px;
+    }
+
+    /* Code blocks */
+    .codeblock-section { display: flex; flex-direction: column; gap: 16px; }
+    .codeblock-label {
+      font-size: 12px; color: #8b949e; margin-bottom: 6px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .code-row {
+      background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+      padding: 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      position: relative; display: flex; justify-content: space-between;
+      align-items: center; gap: 12px;
+    }
+    .code-text { white-space: pre; flex: 1; }
+    .copy-btn {
+      background: #21262d; border: 1px solid #30363d; border-radius: 5px;
+      color: #8b949e; cursor: pointer; font-size: 11px; padding: 3px 8px;
+      flex-shrink: 0; transition: all 0.2s; font-family: monospace;
+    }
+    .copy-btn.copied { background: #1f6feb; color: #fff; }
+
+    /* Tricks */
+    .tricks-section { display: flex; flex-direction: column; gap: 12px; }
+    .trick-row {
+      display: flex; align-items: center; gap: 16px;
+      background: #0d1117; border: 1px solid #30363d; border-radius: 10px;
+      padding: 14px 18px;
+    }
+    .trick-keys { display: flex; gap: 6px; min-width: 120px; }
+    .key-cap {
+      background: #21262d; border: 1px solid #444c56; border-bottom: 3px solid #444c56;
+      border-radius: 5px; padding: 3px 9px; font-size: 12px; font-family: monospace;
+      font-weight: 600;
+    }
+    .trick-desc { color: #e6edf3; font-size: 13px; flex: 1; }
+    .trick-code { color: #8b949e; font-size: 12px; font-family: monospace; }
+
+    /* Script Steps */
+    .script-steps { display: flex; flex-direction: column; gap: 20px; }
+    .script-step { display: flex; gap: 16px; align-items: flex-start; }
+    .step-badge {
+      border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700;
+      font-family: monospace; flex-shrink: 0; margin-top: 2px;
+      border-width: 1px; border-style: solid;
+    }
+    .step-label { color: #8b949e; font-size: 12px; margin-bottom: 6px; }
+
+    /* Roadmap */
+    .roadmap { display: flex; flex-direction: column; gap: 0; }
+    .roadmap-item { display: flex; gap: 20px; align-items: flex-start; }
+    .roadmap-col { display: flex; flex-direction: column; align-items: center; }
+    .roadmap-circle {
+      width: 36px; height: 36px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; font-size: 13px;
+      font-weight: 700; font-family: monospace; flex-shrink: 0;
+      border-width: 2px; border-style: solid;
+    }
+    .roadmap-line { width: 2px; height: 40px; }
+    .roadmap-title { color: #e6edf3; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .roadmap-desc { color: #8b949e; font-size: 12px; }
+    .roadmap-content { padding-top: 6px; }
+    .roadmap-content.with-gap { margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div id="sidebar-header">
+    <div id="logo-text">
+      <div class="logo-title">$ terminal</div>
+      <div class="logo-sub">Mac 指令大全</div>
+    </div>
+    <button id="toggle-btn">◀</button>
+  </div>
+  <nav id="nav"></nav>
+  <div id="sidebar-footer">
+    <div class="footer-ready">● ready</div>
+    <div>10 categories loaded</div>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div id="main">
+  <div id="topbar">
+    <div class="traffic-lights">
+      <div class="dot" style="background:#ff5f57"></div>
+      <div class="dot" style="background:#febc2e"></div>
+      <div class="dot" style="background:#28c840"></div>
+    </div>
+    <div id="topbar-title">🖥 Mac Terminal 指令大全</div>
+    <div id="topbar-badge"></div>
+  </div>
+  <div id="content-area"></div>
+</div>
+
+<script>
+const categories = [
+  {
+    id: "cheatsheet", icon: "⚡", label: "Cheat Sheet", color: "#FFD700",
+    content: {
+      title: "⚡ 最常用 10 個指令", type: "table", badge: "ESSENTIAL", badgeColor: "#FFD700",
+      headers: ["指令", "功能", "範例"],
+      rows: [
+        ["ls","查看資料夾內容","ls"],
+        ["cd","進入資料夾","cd Documents"],
+        ["pwd","顯示目前路徑","pwd"],
+        ["mkdir","建立資料夾","mkdir project"],
+        ["touch","建立檔案","touch index.txt"],
+        ["rm","刪除檔案","rm file.txt"],
+        ["mv","移動或改名","mv old.txt new.txt"],
+        ["cp","複製檔案","cp a.txt b.txt"],
+        ["open .","用 Finder 打開資料夾","open ."],
+        ["clear","清空畫面","clear"],
+      ],
+    },
+  },
+  {
+    id: "files", icon: "📁", label: "檔案管理", color: "#FF8C42",
+    content: {
+      title: "📁 檔案管理指令", type: "table", badge: "FILES", badgeColor: "#FF8C42",
+      headers: ["指令", "說明", "範例"],
+      rows: [
+        ["mkdir","建立資料夾","mkdir folder"],
+        ["touch","建立空檔案","touch file.txt"],
+        ["rm","刪除檔案","rm file.txt"],
+        ["rm -r","刪除資料夾（遞迴）","rm -r folder"],
+        ["mv","改名或移動","mv a.txt b.txt"],
+        ["cp","複製","cp a.txt b.txt"],
+      ],
+      warning: "⚠️  rm 刪除後無法復原，執行前請確認路徑正確！",
+    },
+  },
+  {
+    id: "search", icon: "🔍", label: "搜尋指令", color: "#4ECDC4",
+    content: {
+      title: "🔍 搜尋指令", type: "codeblocks", badge: "SEARCH", badgeColor: "#4ECDC4",
+      blocks: [
+        { label: "搜尋檔案", code: 'find . -name "file.txt"' },
+        { label: "搜尋文字內容", code: 'grep "keyword" file.txt' },
+        { label: "搜尋整個資料夾", code: 'grep -r "keyword" .' },
+      ],
+    },
+  },
+  {
+    id: "system", icon: "💻", label: "系統資訊", color: "#A855F7",
+    content: {
+      title: "💻 系統資訊", type: "table", badge: "SYSTEM", badgeColor: "#A855F7",
+      headers: ["指令", "功能"],
+      rows: [
+        ["top","查看 CPU / RAM 使用狀況"],
+        ["df -h","查看硬碟容量"],
+        ["du -sh *","找出最大資料夾"],
+        ["uptime","系統運行時間"],
+        ["whoami","目前登入使用者"],
+      ],
+    },
+  },
+  {
+    id: "network", icon: "🌐", label: "網路工具", color: "#38BDF8",
+    content: {
+      title: "🌐 網路工具", type: "codeblocks", badge: "NETWORK", badgeColor: "#38BDF8",
+      blocks: [
+        { label: "查看目前 IP", code: "curl ifconfig.me" },
+        { label: "測試網路連線", code: "ping google.com" },
+        { label: "下載檔案", code: "curl https://example.com/file.zip -O" },
+      ],
+    },
+  },
+  {
+    id: "homebrew", icon: "🍺", label: "Homebrew", color: "#F59E0B",
+    content: {
+      title: "🍺 Homebrew 常用工具", type: "table", badge: "BREW", badgeColor: "#F59E0B",
+      headers: ["工具", "用途", "安裝指令"],
+      rows: [
+        ["wget","下載檔案","brew install wget"],
+        ["git","版本控制","brew install git"],
+        ["node","JavaScript 環境","brew install node"],
+        ["python","Python 環境","brew install python"],
+        ["yt-dlp","下載影片","brew install yt-dlp"],
+        ["htop","系統監控","brew install htop"],
+      ],
+    },
+  },
+  {
+    id: "ai", icon: "🤖", label: "AI 工具", color: "#EC4899",
+    content: {
+      title: "🤖 開發 / AI 工具", type: "table", badge: "AI DEV", badgeColor: "#EC4899",
+      headers: ["工具", "用途"],
+      rows: [
+        ["git","版本控制"],
+        ["python","AI / automation 腳本"],
+        ["node","JavaScript / AI 工具"],
+        ["n8n","Workflow automation"],
+        ["docker","容器化應用"],
+      ],
+    },
+  },
+  {
+    id: "tricks", icon: "⚡", label: "秘技", color: "#84CC16",
+    content: {
+      title: "⚡ Terminal 秘技", type: "tricks", badge: "PRO TIPS", badgeColor: "#84CC16",
+      tricks: [
+        { keys: ["!!"], desc: "重新執行上一條指令", code: "!!" },
+        { keys: ["sudo","!!"], desc: "用 sudo 重跑上一條", code: "sudo !!" },
+        { keys: ["Ctrl","R"], desc: "搜尋指令歷史", code: "Ctrl + R" },
+        { keys: ["Tab"], desc: "路徑自動補全", code: "Tab" },
+        { keys: ["say"], desc: "讓 Mac 說話", code: "say hello" },
+      ],
+    },
+  },
+  {
+    id: "script", icon: "📜", label: "Shell Script", color: "#6EE7B7",
+    content: {
+      title: "📜 Shell Script 範例", type: "script", badge: "SCRIPT", badgeColor: "#6EE7B7",
+      steps: [
+        { step: "01", label: "建立腳本檔案", code: "nano start-work.sh" },
+        { step: "02", label: "貼入腳本內容", code: '#!/bin/bash\n\necho "Start working 🚀"\n\nopen -a "Google Chrome"\nopen -a "Visual Studio Code"\nopen -a "Figma"' },
+        { step: "03", label: "執行腳本", code: "bash start-work.sh" },
+      ],
+    },
+  },
+  {
+    id: "roadmap", icon: "🚀", label: "學習路線", color: "#C084FC",
+    content: {
+      title: "🚀 學習路線圖", type: "roadmap", badge: "ROADMAP", badgeColor: "#C084FC",
+      steps: [
+        { label: "Terminal 基礎", desc: "ls、cd、pwd、mkdir" },
+        { label: "檔案與資料夾操作", desc: "rm、mv、cp、touch" },
+        { label: "搜尋與系統工具", desc: "find、grep、top、df" },
+        { label: "Homebrew 套件管理", desc: "brew install / update" },
+        { label: "Git / Python / Node", desc: "版本控制、開發環境" },
+        { label: "Shell Script", desc: "自動化腳本撰寫" },
+        { label: "Automation / AI Agent", desc: "n8n、docker、AI 整合" },
+      ],
+    },
+  },
+];
+
+// ── Build Nav ──
+const nav = document.getElementById('nav');
+categories.forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'nav-btn';
+  btn.dataset.id = cat.id;
+  btn.title = cat.label;
+  btn.innerHTML = `
+    <span class="nav-icon">${cat.icon}</span>
+    <span class="nav-label" style="color:${cat.color}">${cat.label}</span>
+    <span class="nav-dot" style="background:${cat.color}"></span>
+  `;
+  btn.addEventListener('click', () => activate(cat.id));
+  nav.appendChild(btn);
+});
+
+// ── Build Content Panels ──
+const contentArea = document.getElementById('content-area');
+categories.forEach(cat => {
+  const c = cat.content;
+  const panel = document.createElement('div');
+  panel.className = 'content-panel';
+  panel.id = 'panel-' + cat.id;
+
+  let inner = `
+    <div class="panel-header">
+      <h1 class="panel-title">${c.title}</h1>
+      <span class="panel-badge" style="background:${c.badgeColor}22;color:${c.badgeColor};border-color:${c.badgeColor}44">${c.badge}</span>
+    </div>
+  `;
+
+  if (c.type === 'table') {
+    const hdrs = (c.headers || []).map(h => `<th>${h}</th>`).join('');
+    const rows = c.rows.map((row, ri) => {
+      const cells = row.map((cell, ci) => {
+        const isFirst = ci === 0;
+        const isLast = ci === row.length - 1;
+        const color = isFirst ? c.badgeColor : (isLast ? '#8b949e' : '#e6edf3');
+        const mono = isFirst || isLast ? `font-family:'JetBrains Mono',monospace;` : '';
+        return `<td style="color:${color};${mono}">${isFirst ? `<code>${cell}</code>` : cell}</td>`;
+      }).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
+
+    inner += `<div class="table-wrap"><table><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    if (c.warning) inner += `<div class="warning-box">${c.warning}</div>`;
+  }
+
+  if (c.type === 'codeblocks') {
+    const blocks = c.blocks.map((b, i) => `
+      <div>
+        <div class="codeblock-label">${b.label}</div>
+        <div class="code-row">
+          <span class="code-text" style="color:${c.badgeColor}">${escHtml(b.code)}</span>
+          <button class="copy-btn" data-code="${escAttr(b.code)}">copy</button>
+        </div>
+      </div>
+    `).join('');
+    inner += `<div class="codeblock-section">${blocks}</div>`;
+  }
+
+  if (c.type === 'tricks') {
+    const rows = c.tricks.map(t => {
+      const keys = t.keys.map(k => `<span class="key-cap" style="color:${c.badgeColor}">${k}</span>`).join('');
+      return `
+        <div class="trick-row">
+          <div class="trick-keys">${keys}</div>
+          <span class="trick-desc">${t.desc}</span>
+          <code class="trick-code">${t.code}</code>
+        </div>
+      `;
+    }).join('');
+    inner += `<div class="tricks-section">${rows}</div>`;
+  }
+
+  if (c.type === 'script') {
+    const steps = c.steps.map(s => `
+      <div class="script-step">
+        <div class="step-badge" style="background:${c.badgeColor}22;color:${c.badgeColor};border-color:${c.badgeColor}44">STEP ${s.step}</div>
+        <div style="flex:1">
+          <div class="step-label">${s.label}</div>
+          <div class="code-row">
+            <span class="code-text" style="color:${c.badgeColor}">${escHtml(s.code)}</span>
+            <button class="copy-btn" data-code="${escAttr(s.code)}">copy</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    inner += `<div class="script-steps">${steps}</div>`;
+  }
+
+  if (c.type === 'roadmap') {
+    const items = c.steps.map((s, i) => {
+      const last = i === c.steps.length - 1;
+      return `
+        <div class="roadmap-item">
+          <div class="roadmap-col">
+            <div class="roadmap-circle" style="background:${c.badgeColor}22;border-color:${c.badgeColor};color:${c.badgeColor}">${i+1}</div>
+            ${!last ? `<div class="roadmap-line" style="background:linear-gradient(${c.badgeColor}66,${c.badgeColor}11)"></div>` : ''}
+          </div>
+          <div class="roadmap-content ${!last ? 'with-gap' : ''}">
+            <div class="roadmap-title">${s.label}</div>
+            <div class="roadmap-desc">${s.desc}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    inner += `<div class="roadmap">${items}</div>`;
+  }
+
+  panel.innerHTML = inner;
+  contentArea.appendChild(panel);
+});
+
+// ── Copy buttons ──
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('copy-btn')) {
+    const code = e.target.dataset.code;
+    navigator.clipboard.writeText(code).catch(() => {});
+    e.target.textContent = '✓';
+    e.target.classList.add('copied');
+    setTimeout(() => {
+      e.target.textContent = 'copy';
+      e.target.classList.remove('copied');
+    }, 1500);
+  }
+});
+
+// ── Toggle Sidebar ──
+const sidebar = document.getElementById('sidebar');
+const toggleBtn = document.getElementById('toggle-btn');
+toggleBtn.addEventListener('click', () => {
+  sidebar.classList.toggle('collapsed');
+  toggleBtn.textContent = sidebar.classList.contains('collapsed') ? '▶' : '◀';
+});
+
+// ── Activate ──
+function activate(id) {
+  const cat = categories.find(c => c.id === id);
+  if (!cat) return;
+
+  // nav buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isActive = btn.dataset.id === id;
+    btn.classList.toggle('active', isActive);
+    if (isActive) {
+      btn.style.background = cat.color + '18';
+      btn.style.borderColor = cat.color + '33';
+      btn.querySelector('.nav-label').style.color = cat.color;
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.borderColor = 'transparent';
+      btn.querySelector('.nav-label').style.color = '#8b949e';
+    }
+  });
+
+  // panels
+  document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+
+  // topbar
+  document.getElementById('topbar-title').textContent = `🖥 Mac Terminal 指令大全 — ${cat.label}`;
+  const badge = document.getElementById('topbar-badge');
+  badge.textContent = cat.content.badge;
+  badge.style.color = cat.color;
+  badge.style.background = cat.color + '15';
+  badge.style.borderColor = cat.color + '33';
+}
+
+// ── Helpers ──
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(str) {
+  return str.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Init
+activate('cheatsheet');
+</script>
+</body>
+</html>
